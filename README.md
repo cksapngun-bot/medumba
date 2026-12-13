@@ -1,0 +1,21 @@
+# Mədʉ̂mbɑ̀ pas à pas
+
+Application web d’apprentissage du mədʉ̂mbɑ̀ (langue bamiléké du Cameroun), dans l’esprit de Duolingo : alphabet, tons, règles d’orthographe et premières lectures, avec audio enregistré et validation de la prononciation.
+
+## Lancer en local
+
+L’application est une page statique (`index.html` + dossier `audio/`). Servez le dossier avec n’importe quel serveur web, par exemple :
+
+    python3 -m http.server 8000
+
+puis ouvrez http://localhost:8000. (Ouvrir le fichier directement peut bloquer le chargement des sons.)
+
+## Héberger avec GitHub Pages
+
+Settings → Pages → Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.
+
+## Contenu
+
+- `index.html` : toute l’application (leçons, exercices, moteur de reconnaissance vocale).
+- `audio/l00.mp3` … `audio/l32.mp3` : les 33 lettres, dans l’ordre du manuel.
+- `audio/t-h|m|b|d|u.mp3` : ton haut, moyen, bas, descendant, montant.
