@@ -171,7 +171,7 @@ const VOW="a ɑ e ə ɛ i o ɔ u ʉ".split(" ");
 const SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const AU={};
 function playSrc(u){try{const a=AU[u]||(AU[u]=new Audio(u));a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
-function play(g){const k=ABC.indexOf(g);if(k>=0)playSrc(`audio/l${String(k).padStart(2,"0")}.mp3`)}
+function play(g){const k=ABC.indexOf(g);if(k>=0)playSrc(`audio/l${String(k).padStart(2,"0")}.mp3?v=2`)}
 const TB=k=>`<button class="snd" data-src="audio/t-${k}.mp3" aria-label="Écouter le ton">${SPK}</button>`;
 const TQ=(k,a)=>({t:"mcq",q:"Quel ton entendez-vous ?",src:`audio/t-${k}.mp3`,a,o:["haut","bas","moyen","montant","descendant"].filter(x=>x!==a).slice(0,3)});
 const sndBtns=t=>{const g=t.trim().split(/\s+/);return g.length&&g.every(x=>ABC.includes(x))?`<div class="snds">${g.map(x=>`<button class="snd" data-snd="${esc(x)}" aria-label="Écouter ${esc(x)}">${SPK}<span>${esc(x)}</span></button>`).join("")}</div>`:""};
@@ -500,7 +500,7 @@ stage.addEventListener("click",e=>{
 /* reconnaissance : comparaison au modèle */
 const SR=16000,NB=26,NF=512,MFC={},TN={h:"ton haut",m:"ton moyen",b:"ton bas",d:"ton descendant",u:"ton montant"};
 let MEL,rec=null;
-const srcL=g=>`audio/l${String(ABC.indexOf(g)).padStart(2,"0")}.mp3`;
+const srcL=g=>`audio/l${String(ABC.indexOf(g)).padStart(2,"0")}.mp3?v=2`;
 async function decode(buf){
  const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();
  const ab=await new Promise((res,rej)=>{const p=AC.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej)});
