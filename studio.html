@@ -66,7 +66,8 @@ main{max-width:760px;margin:auto;padding:16px 16px 60px}
   <button class="rec" id="rec"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="recl">Enregistrer</span></button>
   <p class="st" id="st">Lisez le texte à voix haute, naturellement, puis touchez à nouveau pour arrêter.</p>
   <div class="row"><button class="b" id="prev">← Préc.</button><button class="b" id="play" disabled>Réécouter</button><button class="b" id="del" disabled>Effacer</button><button class="b pri" id="next">Suivant →</button></div>
-  <div class="row"><button class="b" id="todo">Aller au prochain non enregistré</button></div>
+  <div class="row"><button class="b" id="todo">Aller au prochain à faire ou à refaire</button><button class="b" id="mic">Ouvrir le micro</button></div>
+  <p class="small" id="micst" style="margin:10px 0 0">Ouvrez le micro une fois au début : il reste ouvert pendant toute la séance et capte même la demi-seconde avant votre appui.</p>
   <p class="keys">Clavier : Espace = enregistrer / arrêter · ← → = naviguer · P = réécouter</p>
  </section>
 
@@ -96,7 +97,7 @@ textarea{width:100%;min-height:120px;border:2px solid var(--line);border-radius:
   <ul class="tips">
    <li>Toujours la même voix, la même pièce calme et la même distance au micro (environ 20 cm).</li>
    <li>Lisez naturellement, à vitesse normale, en respectant bien les tons écrits.</li>
-   <li>Laissez un court silence avant et après : l’appli le raccourcit toute seule.</li>
+   <li>Touchez Enregistrer, attendez une demi-seconde, lisez, puis attendez encore une demi-seconde avant de toucher Arrêter. L’appli raccourcit les silences toute seule.</li>
    <li>Si le niveau est signalé trop faible ou saturé, réenregistrez.</li>
    <li>Faites des pauses : 20 à 30 minutes d’affilée au maximum, la voix change avec la fatigue.</li>
   </ul>
@@ -111,7 +112,7 @@ textarea{width:100%;min-height:120px;border:2px solid var(--line);border-radius:
 
  <section class="sec">
   <h2>Toutes les entrées</h2>
-  <p class="small">Vert : enregistré. Orange : à vérifier (niveau trop faible ou saturé). Les enregistrements restent dans ce navigateur, sur cet appareil.</p>
+  <p class="small">Vert : enregistré et en bon état. Orange : à refaire (début ou fin coupés, son trop faible ou saturé). Les enregistrements restent dans ce navigateur, sur cet appareil.</p>
   <div class="list md" id="list"></div>
  </section>
 </main>
@@ -135,31 +136,53 @@ function list(){$("list").innerHTML=items.map((x,k)=>{const m=meta[x.id];return 
 function show(){const x=items[cur];$("pos").textContent=`${cur+1} / ${items.length} · ${x.id}`;$("txt").textContent=x.t;$("gl").textContent=x.g||"";const m=meta[x.id];$("play").disabled=$("del").disabled=!m;say(m?`Enregistré : ${m.dur.toFixed(1)} s${m.warn?" · "+m.warn:""}`:"Lisez le texte à voix haute, naturellement, puis touchez à nouveau pour arrêter.",m?(m.warn?"w":"ok"):"");list();kpis()}
 function say(t,c){$("st").textContent=t;$("st").className="st "+(c||"")}
 /* enregistrement PCM */
-let AC,stream,node,srcN,buf=[],recOn=false,t0=0,timer;
-async function start(){
- try{
-  const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();if(AC.state==="suspended")await AC.resume();
+let AC,stream=null,node,srcN,ring=[],ringLen=0,buf=[],recOn=false,busy=false,timer;
+const PRE=0.6,POST=0.5;
+async function openMic(){
+ if(stream)return true;
+ try{const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();if(AC.state==="suspended")await AC.resume();
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
- }catch(e){say("Micro indisponible ici. Ouvrez le studio sur le site cksapngun-bot.github.io/medumba/studio.html et autorisez le micro.","no");return}
- srcN=AC.createMediaStreamSource(stream);node=AC.createScriptProcessor(4096,1,1);buf=[];
- node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);buf.push(new Float32Array(d));let p=0;for(let k=0;k<d.length;k+=8)p=Math.max(p,Math.abs(d[k]));$("lvl").style.width=Math.min(100,p*110)+"%";$("lvl").style.background=p>.98?"var(--no)":p<.08?"var(--warn)":"var(--ok)"};
- srcN.connect(node);node.connect(AC.destination);recOn=true;t0=Date.now();$("rec").classList.add("on");$("recl").textContent="Arrêter";say("J’écoute… lisez maintenant.");
+ }catch(e){say("Micro indisponible ici. Ouvrez le studio sur le site cksapngun-bot.github.io/medumba/studio.html et autorisez le micro.","no");return false}
+ srcN=AC.createMediaStreamSource(stream);node=AC.createScriptProcessor(2048,1,1);
+ node.onaudioprocess=e=>{const d=new Float32Array(e.inputBuffer.getChannelData(0));
+  if(recOn)buf.push(d);else{ring.push(d);ringLen+=d.length;while(ring.length&&ringLen-ring[0].length>AC.sampleRate*PRE){ringLen-=ring[0].length;ring.shift()}}
+  let p=0;for(let k=0;k<d.length;k+=8)p=Math.max(p,Math.abs(d[k]));$("lvl").style.width=Math.min(100,p*110)+"%";$("lvl").style.background=p>.98?"var(--no)":p<.05?"var(--warn)":"var(--ok)"};
+ srcN.connect(node);node.connect(AC.destination);
+ $("micst").textContent="Micro ouvert : la jauge bouge quand vous parlez.";
+ return true;
+}
+async function start(){
+ if(busy)return;
+ if(!stream){if(!await openMic())return;await new Promise(r=>setTimeout(r,250))}
+ buf=ring.slice();ring=[];ringLen=0;recOn=true;$("rec").classList.add("on");$("recl").textContent="Arrêter";say("J’écoute… lisez maintenant, puis touchez Arrêter une fois la phrase finie.");
  timer=setTimeout(stop,MAXS*1000);
 }
 async function stop(){
- if(!recOn)return;recOn=false;clearTimeout(timer);node.disconnect();srcN.disconnect();stream.getTracks().forEach(t=>t.stop());$("rec").classList.remove("on");$("recl").textContent="Enregistrer";$("lvl").style.width="0";
+ if(!recOn||busy)return;busy=true;clearTimeout(timer);$("recl").textContent="…";say("Fin de l’enregistrement…");
+ await new Promise(r=>setTimeout(r,POST*1000));
+ recOn=false;$("rec").classList.remove("on");$("recl").textContent="Enregistrer";
  const n=buf.reduce((t,b)=>t+b.length,0),all=new Float32Array(n);let o=0;for(const b of buf){all.set(b,o);o+=b.length}
- if(n<AC.sampleRate*.3){say("Trop court : réessayez.","no");return}
+ if(n<AC.sampleRate*.5){say("Trop court : réessayez.","no");busy=false;return}
  say("Traitement…");
  const pcm=await resample(trim(all,AC.sampleRate),AC.sampleRate);
- let peak=0;for(const v of pcm)peak=Math.max(peak,Math.abs(v));
- const dur=pcm.length/OUT_SR,warn=peak>.985?"saturé, réenregistrez plus loin du micro":peak<.06?"trop faible, rapprochez-vous":dur<.25?"très court":"";
- const x=items[cur];await put("wav",x.id,wav(pcm));meta[x.id]={dur,warn};await put("kv","meta",meta);
- show();
+ const x=items[cur],q=quality(pcm);await put("wav",x.id,wav(pcm));meta[x.id]={dur:pcm.length/OUT_SR,warn:q,v:2};await put("kv","meta",meta);
+ busy=false;show();
 }
+function quality(p){
+ const w=Math.round(OUT_SR*.01),e=[];let peak=0;for(const v of p)peak=Math.max(peak,Math.abs(v));
+ for(let k=0;k+w<=p.length;k+=w){let s=0;for(let j=k;j<k+w;j++)s+=p[j]*p[j];e.push(10*Math.log10(s/w+1e-12))}
+ if(!e.length)return"vide";const mx=Math.max(...e),st=Math.max(...e.slice(0,3)),en=Math.max(...e.slice(-3));
+ const W=[];if(peak<.02)W.push("presque silencieux");if(peak>.985)W.push("saturé, éloignez-vous du micro");
+ if(st>mx-20)W.push("début coupé");if(en>mx-20)W.push("fin coupée");
+ if(peak>=.02&&peak<.05)W.push("très faible, rapprochez-vous");
+ return W.join(", ");
+}
+function pcmOf(blob){return blob.arrayBuffer().then(b=>{const v=new DataView(b),n=(b.byteLength-44)>>1,p=new Float32Array(n);for(let k=0;k<n;k++)p[k]=v.getInt16(44+k*2,true)/32768;return p})}
+async function recheck(){let c=0;for(const id in meta){if(meta[id].v===2)continue;const b=await get("wav",id);if(!b)continue;meta[id].warn=quality(await pcmOf(b));meta[id].v=2;c++}if(c){await put("kv","meta",meta);show()}
+ const bad=Object.values(meta).filter(m=>m.warn).length;if(bad)say(`${bad} enregistrements sont à refaire (en orange). Touchez « Aller au prochain à refaire ».`,"w")}
 function trim(a,sr){const w=Math.round(sr*.02);let mx=0;const e=[];for(let k=0;k+w<=a.length;k+=w){let s=0;for(let j=k;j<k+w;j++)s+=a[j]*a[j];const d=10*Math.log10(s/w+1e-12);e.push(d);mx=Math.max(mx,d)}
  let A=e.findIndex(d=>d>mx-35),B=e.length-1-[...e].reverse().findIndex(d=>d>mx-35);if(A<0)return a;
- const pad=Math.round(sr*.15/w);A=Math.max(0,A-pad);B=Math.min(e.length-1,B+pad);return a.slice(A*w,(B+1)*w)}
+ const pad=Math.round(sr*.25/w);A=Math.max(0,A-pad);B=Math.min(e.length-1,B+pad);return a.slice(A*w,(B+1)*w)}
 async function resample(a,sr){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,len=Math.ceil(a.length*OUT_SR/sr),oc=new O(1,len,OUT_SR),b=oc.createBuffer(1,a.length,sr);b.getChannelData(0).set(a);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start(0);const r=await new Promise(res=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res)});return r.getChannelData(0)}
 function wav(p){const b=new ArrayBuffer(44+p.length*2),v=new DataView(b),w=(o,s)=>{for(let k=0;k<s.length;k++)v.setUint8(o+k,s.charCodeAt(k))};
  w(0,"RIFF");v.setUint32(4,36+p.length*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,OUT_SR,true);v.setUint32(28,OUT_SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,p.length*2,true);
@@ -167,10 +190,10 @@ function wav(p){const b=new ArrayBuffer(44+p.length*2),v=new DataView(b),w=(o,s)
 let au=null;
 async function play(){const b=await get("wav",items[cur].id);if(!b)return;try{if(au){au.pause();URL.revokeObjectURL(au.src)}au=new Audio(URL.createObjectURL(b));au.play().catch(()=>{})}catch(e){}}
 function go(k){if(recOn)return;cur=(k+items.length)%items.length;show();try{localStorage.setItem("studio-cur",cur)}catch(e){}}
-$("rec").onclick=()=>recOn?stop():start();
+$("rec").onclick=()=>recOn?stop():start();$("mic").onclick=()=>openMic();
 $("next").onclick=()=>go(cur+1);$("prev").onclick=()=>go(cur-1);$("play").onclick=play;
 $("del").onclick=async()=>{const x=items[cur];await del("wav",x.id);delete meta[x.id];await put("kv","meta",meta);show()};
-$("todo").onclick=()=>{for(let k=1;k<=items.length;k++){const j=(cur+k)%items.length;if(!meta[items[j].id])return go(j)}say("Tout est enregistré !","ok")};
+$("todo").onclick=()=>{for(let k=1;k<=items.length;k++){const j=(cur+k)%items.length,m=meta[items[j].id];if(!m||m.warn)return go(j)}say("Tout est enregistré et en bon état !","ok")};
 $("list").addEventListener("click",e=>{const b=e.target.closest(".it");if(b)go(+b.dataset.k)});
 document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA")return;if(e.code==="Space"){e.preventDefault();recOn?stop():start()}if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1);if(e.key==="p"||e.key==="P")play()});
 $("addb").onclick=async()=>{const L=$("add").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!L.length)return;const cust=(await get("kv","custom"))||[];
@@ -187,7 +210,7 @@ $("exp").onclick=async()=>{
  $("expst").textContent=`${done.length} enregistrements exportés. Si rien ne se télécharge, ouvrez cette page dans votre navigateur (Chrome, Safari).`};
 (async()=>{db=await idb();if(!db)say("Stockage local indisponible : les enregistrements seront perdus en fermant la page.","w");
  meta=(await get("kv","meta"))||{};load(await get("kv","custom"));
- try{cur=Math.min(items.length-1,+localStorage.getItem("studio-cur")||0)}catch(e){}show()})();
+ try{cur=Math.min(items.length-1,+localStorage.getItem("studio-cur")||0)}catch(e){}show();recheck()})();
 show();
 }
 </script>
