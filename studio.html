@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio d’enregistrement · Mədʉ̂mbɑ̀</title>
+<meta name="claude:search" content="Studio d’enregistrement pour constituer un corpus vocal en mədʉ̂mbɑ̀ destiné à entraîner une synthèse vocale. On lit chaque mot ou phrase affiché, on s’enregistre, on vérifie le niveau, puis on exporte un ZIP de fichiers WAV avec metadata.csv au format LJSpeech. Interface indigo, gros bouton micro.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1330);--card:light-dark(#f3f4fa,#1a2148);--line:light-dark(#dfe2ef,#2c3566);--ink:light-dark(#17204d,#eef0fb);--mute:light-dark(#5b6386,#a9b0d6);--ind:#22306e;--acc:#e8553a;--ok:#2e9e5b;--no:#d23a3f;--warn:#c98a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.f{font-family:Fredoka,"Noto Sans",sans-serif;line-height:1.05;margin:0}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--ind);color:#fff;padding:16px}
+.top .in{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(24px,5.5vw,34px)}
+.top a{color:#fff;opacity:.85;font-size:14px}
+.kpis{display:flex;gap:8px;flex-wrap:wrap}
+.kpi{background:rgba(255,255,255,.14);border-radius:12px;padding:6px 12px;font-weight:800;font-size:15px}
+.goal{max-width:760px;margin:12px auto 0;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+.goal i{display:block;height:100%;width:0;background:#ffd75e}
+.goaltxt{max-width:760px;margin:6px auto 0;font-size:13px;opacity:.85}
+</style>
+<header class="top">
+ <div class="in"><div><h1>Studio d’enregistrement</h1><a href="./">← Retour à l’appli</a></div>
+ <div class="kpis"><span class="kpi" id="k-n">0 / 0</span><span class="kpi" id="k-min">0 min</span></div></div>
+ <div class="goal"><i id="goalbar"></i></div><p class="goaltxt" id="goaltxt">Objectif : 60 minutes d’une seule voix pour un premier modèle.</p>
+</header>
+
+<style>
+main{max-width:760px;margin:auto;padding:16px 16px 60px}
+.card{background:var(--card);border-radius:22px;padding:20px;text-align:center}
+.pos{color:var(--mute);font-weight:700;font-size:14px}
+.txt{font-size:clamp(34px,10vw,60px);font-weight:800;margin:10px 0 4px;line-height:1.15;overflow-wrap:anywhere}
+.gl{color:var(--mute);margin:0 0 6px}
+.meter{height:12px;border-radius:7px;background:var(--line);overflow:hidden;margin:14px auto 4px;max-width:420px}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .05s}
+.rec{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:128px;height:128px;margin:14px auto 6px;border:0;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 6px 0 #a83a24;font-weight:700;font-size:14px}
+.rec svg{width:44px;height:44px}
+.rec.on{background:var(--no);animation:pl 1s infinite}
+@keyframes pl{50%{transform:scale(1.05)}}
+.st{min-height:3em;margin:6px 0;color:var(--mute)}
+.st.ok{color:var(--ok);font-weight:700}.st.no{color:var(--no);font-weight:700}.st.w{color:var(--warn);font-weight:700}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.b{border:2px solid var(--line);border-bottom-width:5px;background:var(--bg);border-radius:14px;min-height:48px;padding:8px 16px;font-weight:700}
+.b.pri{background:var(--ok);color:#fff;border-color:#1f7442}
+.b:disabled{opacity:.4;cursor:default}
+.keys{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+<main>
+ <section class="card" aria-live="polite">
+  <div class="pos" id="pos">–</div>
+  <div class="txt md" id="txt">…</div>
+  <p class="gl" id="gl"></p>
+  <div class="meter"><i id="lvl"></i></div>
+  <button class="rec" id="rec"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="recl">Enregistrer</span></button>
+  <p class="st" id="st">Lisez le texte à voix haute, naturellement, puis touchez à nouveau pour arrêter.</p>
+  <div class="row"><button class="b" id="prev">← Préc.</button><button class="b" id="play" disabled>Réécouter</button><button class="b" id="del" disabled>Effacer</button><button class="b pri" id="next">Suivant →</button></div>
+  <div class="row"><button class="b" id="todo">Aller au prochain non enregistré</button></div>
+  <p class="keys">Clavier : Espace = enregistrer / arrêter · ← → = naviguer · P = réécouter</p>
+ </section>
+
+<style>
+.sec{margin-top:28px}
+.sec h2{font-size:24px;margin-bottom:10px}
+.tips{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+.tips li{background:var(--card);border-radius:12px;padding:10px 14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.it{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 8px;text-align:start;font-size:15px;min-height:44px;display:flex;gap:6px;align-items:center}
+.it i{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.it.done i{background:var(--ok)}.it.warn i{background:var(--warn)}
+.it.cur{border-color:var(--acc)}
+.it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+textarea{width:100%;min-height:120px;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:16px}
+.small{font-size:14px;color:var(--mute)}
+</style>
+ <section class="sec">
+  <h2>Exporter le corpus</h2>
+  <p>Le ZIP contient un dossier <b>wavs/</b> (WAV mono 22 050 Hz, 16 bits) et <b>metadata.csv</b> au format LJSpeech (<code>id|texte|texte</code>), prêt pour l’entraînement, plus <b>traductions.csv</b>.</p>
+  <div class="row" style="justify-content:flex-start"><button class="b pri" id="exp">Télécharger le ZIP</button></div>
+  <p class="st" id="expst" style="text-align:start"></p>
+ </section>
+
+ <section class="sec">
+  <h2>Pour un bon enregistrement</h2>
+  <ul class="tips">
+   <li>Toujours la même voix, la même pièce calme et la même distance au micro (environ 20 cm).</li>
+   <li>Lisez naturellement, à vitesse normale, en respectant bien les tons écrits.</li>
+   <li>Laissez un court silence avant et après : l’appli le raccourcit toute seule.</li>
+   <li>Si le niveau est signalé trop faible ou saturé, réenregistrez.</li>
+   <li>Faites des pauses : 20 à 30 minutes d’affilée au maximum, la voix change avec la fatigue.</li>
+  </ul>
+ </section>
+
+ <section class="sec">
+  <h2>Ajouter vos phrases</h2>
+  <p class="small">Une phrase par ligne. Ajoutez la traduction après une barre verticale si vous voulez : <code>Wângǎ ta ba | Wanga a acheté le vélo</code>. Visez des phrases de 3 à 15 mots, avec tous les tons.</p>
+  <textarea id="add" class="md" placeholder="Une phrase par ligne…"></textarea>
+  <div class="row" style="justify-content:flex-start"><button class="b" id="addb">Ajouter à la liste</button></div>
+ </section>
+
+ <section class="sec">
+  <h2>Toutes les entrées</h2>
+  <p class="small">Vert : enregistré. Orange : à vérifier (niveau trop faible ou saturé). Les enregistrements restent dans ce navigateur, sur cet appareil.</p>
+  <div class="list md" id="list"></div>
+ </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const BASE=[["bɑ", "la folie"], ["mə", "moi, je"], ["tə", "poser"], ["bɛlə", "éclater"], ["kɔ", "la montagne, la colline"], ["tʉ", "l’arbre, en haut"], ["Làmbè", "la fanfare"], ["bo", "eux"], ["fu", "ramasser"], ["ca", "la prison"], ["shun", "l’ami"], ["nyɔ", "téter"], ["ŋa'", "porter"], ["tsə", "les siens ; la saison de la disette"], ["gha", "refuser"], ["ghamə", "le baobab"], ["ba'a", "tisser"], ["ta'a", "chasser"], ["Nsi", "Dieu"], ["nsa", "le mil"], ["sa", "le jeu"], ["si", "il faut couper"], ["sin", "le vôtre"], ["ba", "le vélo"], ["ka", "l’assiette"], ["bà", "le rouge ; le jeu des pions"], ["kà", "la magie"], ["fà", "l’accident"], ["kǎ", "choisir"], ["bá", "le vélo"], ["ŋ̌", "hein ?"], ["ŋ̂", "oui"], ["fǔ bi", "le remède est perdu"], ["fǔ bì", "le remède est pourri"], ["fu bi", "ressemble au couteau"], ["fu bì", "ressemble à la pourriture"], ["mɛn ka", "l’enfant a fait frire"], ["mɛn kǎ", "l’enfant a choisi"], ["mɛ̌n ka", "quelqu’un a fait frire"], ["mɛ̌n kǎ", "quelqu’un a choisi"], ["Mɛn nu fu", "l’enfant a bu le remède"], ["Mɛn fu nànɑ̀", "l’enfant a ramassé les herbes"], ["sog", "DZD"], ["miag", "DZZD"], ["bu", "la main"], ["bìn", "le profit"], ["benə", "le champ"], ["nzwâ ù", "ton habit"], ["a labtə o", "il t’a (pronom COD)"], ["o ju' ke ?", "toi, sujet"], ["Wângǎ ta ba", "Wanga a acheté le vélo pour revendre"], ["ta", "marchander"], ["tà", "la dureté"], ["tǎ", "être fort"], ["bǎ", "rougir, mûrir"], ["la", "la pommade"], ["là", "la nage"], ["lǎ", "nager ; être à fleur"], ["fa", "tout ; la piste"], ["fǎ", "jongler, croiser"], ["sà", "la destruction"], ["sǎ", "verser, détruire"], ["na", "élaborer, faire cuire"], ["nà", "l’amour-propre, la personnalité"], ["nǎ", "l’amour-propre de…"], ["a na", "il a fait cuire"], ["a ba", "il a changé, tordu, cueilli"], ["a ta", "il a discuté"], ["a ka", "il a fait frire, il a grillé"], ["a tǎ", "il est fort, c’est dur"], ["a kǎ wa", "il a choisi le stand"], ["wǎ ba", "le stand de vélos"], ["wǎ nka", "le stand d’assiettes"], ["wǎ mba", "le stand de marmites, de noix"], ["wǎ la", "le stand de pommade, d’ananas"], ["a tanà", "il a diffamé"], ["a na sa", "il a élaboré le jeu"], ["a na fà", "il a fomenté l’accident"], ["a na fa", "il a tout fait cuire"], ["a na mba", "il a fait cuire les noix"], ["a na là", "il a préparé la nage"], ["a na la", "il a préparé la pommade"], ["nkǎnkǎ wa", "le stand bigarré"], ["nkǎnkǎ bà", "le vélo bigarré"], ["mbǎmbǎ bà", "les pions en grains"], ["Wângǎ yǐ bi", "Wanga a volé le couteau"], ["bi", "le couteau, la perte"], ["bì", "la pourriture, le foie"], ["bǐ", "pourri"], ["fi", "l’humidité, la nausée"], ["fì", "la tombe"], ["fǐ", "récolter, soutirer"], ["ki", "la clé (mot anglais)"], ["kì", "l’écriture"], ["kǐ", "écrire"], ["mi", "les siens"], ["mì", "le fait d’avaler"], ["mǐ", "avaler"], ["yi", "lui"], ["yì", "le fait de voler"], ["yǐ", "voler"], ["zi", "dormir, gonfler"], ["zì", "une sorte d’arbre à cadi"], ["zǐ", "commencer"], ["zin", "le vôtre"], ["zìn", "la marche ; la résine, la colle"], ["zǐn", "la marche de…"], ["lî, nî", "particules démonstratives (voici)"], ["fǐm nî", "voici l’enveloppe"], ["mǐb lî", "voici le complément"], ["fì sin nî", "voici votre tombe"], ["ka zin nî", "voici votre assiette"], ["ka i lî", "voici son assiette"], ["sǎ lî", "voici l’étoile"], ["sa li tǎ", "ce jeu est dur"], ["fǎ li tǎ", "cet accident est dur"], ["zǐn ni tǎ", "cette marche est difficile"], ["mbǎ li tǎ", "cette noix est dure"], ["bǎm ni tǎ", "ce ventre est dur"], ["mbǎm ni ntad", "voici trois ventres"], ["nka li ntad", "voici trois assiettes"], ["Wângǎ kom tom bô nkàg", "Wanga a fabriqué deux sortes de tambours"], ["ko", "particule verbale"], ["kò", "tiens !"], ["kǒ", "recevoir"], ["bò", "s’ils…"], ["bǒ", "s’ils"], ["fo", "le bien-être"], ["fò", "le prêt, l’emprunt"], ["fǒ", "prêter, emprunter"], ["so", "sarcler"], ["sò", "l’insertion"], ["sǒ", "insérer ; épouser"], ["lo", "pleuvoir"], ["lò", "le départ"], ["lǒ", "quitter"], ["ngòn", "la fille"], ["ngǒnngòn", "les filles"], ["nsi", "le sol ; Dieu"], ["nsînsi", "à ras du sol"], ["zǐzǐ", "l’oiseau-gendarme"], ["bibi", "la dartre"], ["ntàntà", "la bagarre"], ["mbǎmba", "en grains"], ["mfǎmfa", "la brutalité"], ["ntǎnta", "durement"], ["lòglòg", "en ordre"], ["nsǎnsa", "par petits grains"], ["ntâdntad", "trois à trois"], ["Wângǎ jun fǔ yâtu", "Wanga a acheté le remède des maux de tête"], ["nu", "boire"], ["nù", "une affaire"], ["nǔ", "l’affaire de…"], ["du", "les maris"], ["dù", "le fait de pâlir, le fanage"], ["dǔ", "pâlir, faner"], ["ju", "une chose"], ["jù", "la chute des feuilles"], ["jǔ", "tomber (feuilles)"], ["ku", "braver"], ["kù", "le pied ; le concassage"], ["kǔ", "concasser ; le pied de…"], ["yu", "le tien"], ["yù", "ton…"], ["yǔ", "le tien…"], ["fù", "si le remède…"], ["fǔ", "le remède de…"], ["mu", "le tien"], ["mù", "la veillée, le passe-temps"], ["mǔ", "veiller, divaguer"], ["bo yog na nù", "ils ont tissé une histoire (dans la journée)"], ["o yog njun ba", "tu as acheté un vélo (dans la journée)"], ["jǔb kǔb lî", "enlève la pelure de cette écorce"], ["ntukù", "l’orteil"], ["ntubu", "le doigt"], ["bon ni tǎtu", "ces enfants ont été têtus"], ["ǒ mfu", "si tu ressembles à… ; si tu amasses…"], ["o tôn tûtu", "tu as brûlé par gerbe"], ["ngà fǔ dîn", "voilà celui à qui appartient le remède"], ["ngǎ fǔ dîn", "voilà la racine du remède"], ["fǔ yâtu", "le remède des maux de tête"], ["tû wul u ka fu", "toi-même, tu as grillé le remède"], ["Bôn Wângǎ yən bunə", "Les enfants de Wanga ont vu un monstre"], ["mə̀", "moi, je"], ["mə̌", "je, moi…"], ["bə", "être"], ["bə̀", "nous"], ["bə̌", "nous…"], ["kə", "quoi ?"], ["kə̀", "la négation (particule)"], ["kə̌", "tailler en demi-arc"], ["sə", "le sien ; la figure"], ["sə̀", "le terrassement"], ["sə̌", "terrasser"], ["fə", "le cadavre ; rentrer ; germer"], ["fə̀", "le froissement"], ["fə̌", "froisser"], ["tə̀", "le collage"], ["tə̌", "coller"], ["zə", "contempler"], ["zə̀", "le sien"], ["zə̌", "bercer, respecter, observer"], ["a si fu", "il a coupé le remède (ou la feuille)"], ["a kǎg nzə̀", "il a désherbé le chemin avec la houe"], ["a so mfə̀", "il a enlevé les plumes"], ["a na mbə̀d", "il a mystifié la carafe"], ["sîlə ?", "lequel ? laquelle ?"], ["mîlə ?", "lesquels ?"], ["sənnî", "celui-ci"], ["sə̀mbilə", "celle en question"], ["zə̀mbilə", "celui en question"], ["məndîn", "celles-là"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const OUT_SR=22050,MAXS=15;
+let items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})),cur=0,meta={};
+/* stockage IndexedDB */
+let db=null;
+function idb(){return new Promise(res=>{try{const r=indexedDB.open("medumba-studio",1);r.onupgradeneeded=()=>{r.result.createObjectStore("wav");r.result.createObjectStore("kv")};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function tx(store,mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction(store,mode),s=t.objectStore(store),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
+const put=(st,k,v)=>tx(st,"readwrite",s=>s.put(v,k)),get=(st,k)=>tx(st,"readonly",s=>s.get(k)),del=(st,k)=>tx(st,"readwrite",s=>s.delete(k));
+/* affichage */
+function kpis(){const ids=items.filter(x=>meta[x.id]),sec=ids.reduce((t,x)=>t+meta[x.id].dur,0);$("k-n").textContent=`${ids.length} / ${items.length}`;$("k-min").textContent=`${(sec/60).toFixed(1)} min`;$("goalbar").style.width=Math.min(100,sec/36)+"%";$("goaltxt").textContent=`${(sec/60).toFixed(1)} min sur 60 : objectif d’une heure d’une seule voix pour un premier modèle.`}
+function list(){$("list").innerHTML=items.map((x,k)=>{const m=meta[x.id];return `<button class="it ${m?(m.warn?"warn":"done"):""} ${k===cur?"cur":""}" data-k="${k}"><i></i><span>${esc(x.t)}</span></button>`}).join("")}
+function show(){const x=items[cur];$("pos").textContent=`${cur+1} / ${items.length} · ${x.id}`;$("txt").textContent=x.t;$("gl").textContent=x.g||"";const m=meta[x.id];$("play").disabled=$("del").disabled=!m;say(m?`Enregistré : ${m.dur.toFixed(1)} s${m.warn?" · "+m.warn:""}`:"Lisez le texte à voix haute, naturellement, puis touchez à nouveau pour arrêter.",m?(m.warn?"w":"ok"):"");list();kpis()}
+function say(t,c){$("st").textContent=t;$("st").className="st "+(c||"")}
+/* enregistrement PCM */
+let AC,stream,node,srcN,buf=[],recOn=false,t0=0,timer;
+async function start(){
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();if(AC.state==="suspended")await AC.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+ }catch(e){say("Micro indisponible ici. Ouvrez le studio sur le site cksapngun-bot.github.io/medumba/studio.html et autorisez le micro.","no");return}
+ srcN=AC.createMediaStreamSource(stream);node=AC.createScriptProcessor(4096,1,1);buf=[];
+ node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);buf.push(new Float32Array(d));let p=0;for(let k=0;k<d.length;k+=8)p=Math.max(p,Math.abs(d[k]));$("lvl").style.width=Math.min(100,p*110)+"%";$("lvl").style.background=p>.98?"var(--no)":p<.08?"var(--warn)":"var(--ok)"};
+ srcN.connect(node);node.connect(AC.destination);recOn=true;t0=Date.now();$("rec").classList.add("on");$("recl").textContent="Arrêter";say("J’écoute… lisez maintenant.");
+ timer=setTimeout(stop,MAXS*1000);
+}
+async function stop(){
+ if(!recOn)return;recOn=false;clearTimeout(timer);node.disconnect();srcN.disconnect();stream.getTracks().forEach(t=>t.stop());$("rec").classList.remove("on");$("recl").textContent="Enregistrer";$("lvl").style.width="0";
+ const n=buf.reduce((t,b)=>t+b.length,0),all=new Float32Array(n);let o=0;for(const b of buf){all.set(b,o);o+=b.length}
+ if(n<AC.sampleRate*.3){say("Trop court : réessayez.","no");return}
+ say("Traitement…");
+ const pcm=await resample(trim(all,AC.sampleRate),AC.sampleRate);
+ let peak=0;for(const v of pcm)peak=Math.max(peak,Math.abs(v));
+ const dur=pcm.length/OUT_SR,warn=peak>.985?"saturé, réenregistrez plus loin du micro":peak<.06?"trop faible, rapprochez-vous":dur<.25?"très court":"";
+ const x=items[cur];await put("wav",x.id,wav(pcm));meta[x.id]={dur,warn};await put("kv","meta",meta);
+ show();
+}
+function trim(a,sr){const w=Math.round(sr*.02);let mx=0;const e=[];for(let k=0;k+w<=a.length;k+=w){let s=0;for(let j=k;j<k+w;j++)s+=a[j]*a[j];const d=10*Math.log10(s/w+1e-12);e.push(d);mx=Math.max(mx,d)}
+ let A=e.findIndex(d=>d>mx-35),B=e.length-1-[...e].reverse().findIndex(d=>d>mx-35);if(A<0)return a;
+ const pad=Math.round(sr*.15/w);A=Math.max(0,A-pad);B=Math.min(e.length-1,B+pad);return a.slice(A*w,(B+1)*w)}
+async function resample(a,sr){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,len=Math.ceil(a.length*OUT_SR/sr),oc=new O(1,len,OUT_SR),b=oc.createBuffer(1,a.length,sr);b.getChannelData(0).set(a);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start(0);const r=await new Promise(res=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res)});return r.getChannelData(0)}
+function wav(p){const b=new ArrayBuffer(44+p.length*2),v=new DataView(b),w=(o,s)=>{for(let k=0;k<s.length;k++)v.setUint8(o+k,s.charCodeAt(k))};
+ w(0,"RIFF");v.setUint32(4,36+p.length*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,OUT_SR,true);v.setUint32(28,OUT_SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,p.length*2,true);
+ for(let k=0;k<p.length;k++){const s=Math.max(-1,Math.min(1,p[k]));v.setInt16(44+k*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
+let au=null;
+async function play(){const b=await get("wav",items[cur].id);if(!b)return;try{if(au){au.pause();URL.revokeObjectURL(au.src)}au=new Audio(URL.createObjectURL(b));au.play().catch(()=>{})}catch(e){}}
+function go(k){if(recOn)return;cur=(k+items.length)%items.length;show();try{localStorage.setItem("studio-cur",cur)}catch(e){}}
+$("rec").onclick=()=>recOn?stop():start();
+$("next").onclick=()=>go(cur+1);$("prev").onclick=()=>go(cur-1);$("play").onclick=play;
+$("del").onclick=async()=>{const x=items[cur];await del("wav",x.id);delete meta[x.id];await put("kv","meta",meta);show()};
+$("todo").onclick=()=>{for(let k=1;k<=items.length;k++){const j=(cur+k)%items.length;if(!meta[items[j].id])return go(j)}say("Tout est enregistré !","ok")};
+$("list").addEventListener("click",e=>{const b=e.target.closest(".it");if(b)go(+b.dataset.k)});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA")return;if(e.code==="Space"){e.preventDefault();recOn?stop():start()}if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1);if(e.key==="p"||e.key==="P")play()});
+$("addb").onclick=async()=>{const L=$("add").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!L.length)return;const cust=(await get("kv","custom"))||[];
+ for(const l of L){const [t,g]=l.split("|").map(s=>s.trim());cust.push([t,g||""])}await put("kv","custom",cust);$("add").value="";load(cust);go(items.length-L.length)};
+function load(cust){items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})).concat((cust||[]).map((x,k)=>({id:"c"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})))}
+$("exp").onclick=async()=>{
+ if(!window.JSZip){$("expst").textContent="La bibliothèque ZIP n’a pas pu se charger. Vérifiez la connexion.";return}
+ const done=items.filter(x=>meta[x.id]);if(!done.length){$("expst").textContent="Aucun enregistrement pour l’instant.";return}
+ $("expst").textContent="Préparation du ZIP…";const z=new JSZip(),f=z.folder("wavs");let md="",tr="id|texte|traduction\n";
+ for(const x of done){const b=await get("wav",x.id);if(!b)continue;f.file(x.id+".wav",b);const t=x.t.replace(/\|/g," ");md+=`${x.id}|${t}|${t}\n`;tr+=`${x.id}|${t}|${(x.g||"").replace(/\|/g," ")}\n`}
+ z.file("metadata.csv",md);z.file("traductions.csv",tr);
+ const blob=await z.generateAsync({type:"blob"}),a=document.createElement("a"),d=new Date();
+ a.href=URL.createObjectURL(blob);a.download=`corpus-medumba-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.zip`;document.body.appendChild(a);a.click();a.remove();
+ $("expst").textContent=`${done.length} enregistrements exportés. Si rien ne se télécharge, ouvrez cette page dans votre navigateur (Chrome, Safari).`};
+(async()=>{db=await idb();if(!db)say("Stockage local indisponible : les enregistrements seront perdus en fermant la page.","w");
+ meta=(await get("kv","meta"))||{};load(await get("kv","custom"));
+ try{cur=Math.min(items.length-1,+localStorage.getItem("studio-cur")||0)}catch(e){}show()})();
+show();
+}
+</script>
+</body>
+</html>
