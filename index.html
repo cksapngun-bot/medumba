@@ -398,6 +398,64 @@ U.push({id:"u4",t:"Premières lectures",c:"#8a4f12",d:"Les cinq jûzi' de lectur
   [["zə","contempler"],["zə̀","le sien"],["zə̌","bercer, respecter, observer"]]],
   [["a si fu","il a coupé le remède (ou la feuille)"],["a kǎg nzə̀","il a désherbé le chemin avec la houe"],["a so mfə̀","il a enlevé les plumes"],["a na mbə̀d","il a mystifié la carafe"],["sîlə ?","lequel ? laquelle ?"],["mîlə ?","lesquels ?"],["sənnî","celui-ci"],["sə̀mbilə","celle en question"],["zə̀mbilə","celui en question"],["məndîn","celles-là"]],"Petites phrases")
 ]});
+const NOQ=/kòglòg|kòglǒg|mbìmbì/i;
+const retone=w=>{const d=w.normalize("NFD"),m=d.match(/[\u0300\u030C\u0302]/);if(m){const sw={"\u0300":"\u030C","\u030C":"\u0300","\u0302":"\u030C"}[m[0]];return d.replace(m[0],sw).normalize("NFC")}return d.replace(/([aeiouəɛɔʉɑ])/,"$1\u0300").normalize("NFC")};
+function R2(id,n,title,v,grid,words,comp,box,story){
+ const tw=w=>{const d=w.normalize("NFD");return d.includes("̀")?"bas":d.includes("̌")?"montant":d.includes("̂")?"descendant":"sans accent"};
+ const TT=["sans accent","bas","montant","descendant"];
+ const pool=[...new Set(words.concat(grid.flat()))].filter(w=>!NOQ.test(w));
+ const s=[{t:"learn",tag:`Jûzi' ${n}`,big:title,h:`Lecture : la voyelle ${v}`,p:["Ce jûzi' vient du syllabaire <b>Ghǎbndǎ Mə̀dʉ̂mbɑ̀</b>. Il n’a pas de traduction : on s’entraîne à <b>lire</b> les syllabes et les tons, à voix haute."]}];
+ s.push({t:"learn",tag:"Lire",h:"Même syllabe, trois tons",tri:grid.map(c=>c.map(w=>[w,""]))});
+ const tq=w=>{const a=tw(w);return{t:"mcq",q:"Quel ton porte ce mot ?",big:w,a,o:TT.filter(z=>z!==a)}};
+ const by=t=>shuf(pool.filter(w=>tw(w)===t));
+ ["montant","bas","descendant","sans accent"].forEach(t=>{const w=by(t)[0];if(w)s.push(tq(w))});
+ // intrus
+ for(const t of ["montant","bas"]){const same=by(t).slice(0,3),other=shuf(pool.filter(w=>tw(w)!==t))[0];if(same.length===3&&other)s.push({t:"mcq",q:"Lequel n’a pas le même ton que les autres ?",a:other,o:same})}
+ s.push({t:"learn",tag:"Lire",h:"Mots à lire",ex:shuf(words.filter(w=>!NOQ.test(w))).slice(0,8).map(w=>[w,tw(w)==="sans accent"?"":"ton "+tw(w)])});
+ // composés
+ const cp=comp.filter(c=>!NOQ.test(c[2]));
+ if(cp.length){s.push({t:"learn",tag:"Mots composés",h:"Deux syllabes, un mot",p:["Quand le mot composé désigne une réalité à part, on l’écrit en un seul mot (règle R14)."],ex:cp.map(c=>[`${c[0]} + ${c[1]}`,c[2]])});
+  cp.forEach(c=>{const strip=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").normalize("NFC");const o=[...new Set([c[0]+" "+c[1],strip(c[2]),retone(c[2])].filter(x=>x!==c[2]))].slice(0,3);if(o.length>=2)s.push({t:"mcq",q:`Comment s’écrit ${c[0]} + ${c[1]} ?`,a:c[2],o})})}
+ // repérer un ton dans une phrase
+ const fq=(src,lim)=>{let k=0;for(const sen of shuf(src)){if(k>=lim)break;if(NOQ.test(sen))continue;const tok=[...new Set(sen.replace(/[.,;:!?«»<>]/g," ").split(/\s+/).filter(Boolean))];if(tok.length<3)continue;
+  for(const t of shuf(["montant","bas","descendant"])){const hit=tok.filter(w=>tw(w)===t);if(hit.length===1){const o=shuf(tok.filter(w=>w!==hit[0])).slice(0,3);if(o.length<2)continue;s.push({t:"mcq",q:`Dans cette phrase, quel mot porte le ton ${t} ?`,big:sen,a:hit[0],o});k++;break}}}};
+ for(let j=0;j<box.length;j+=6)s.push({t:"learn",tag:"Lire à voix haute",h:j?"Phrases (suite)":"Phrases",ex:box.slice(j,j+6).map(x=>[x,""])});
+ fq(box,3);
+ if(story){story.p.forEach((p,j)=>s.push({t:"learn",tag:"Histoire",h:j?story.t+" (suite)":story.t,p:[p]}));fq(story.p.flatMap(p=>p.split(/(?<=[.;])\s+/)),3)}
+ return{id,n,t:title,s};
+}
+U.push({id:"u5",t:"Lectures suivies",c:"#5b2a86",d:"Jûzi' 6 à 10 du syllabaire Ghǎbndǎ Mə̀dʉ̂mbɑ̀ : syllabes, mots composés, phrases et petites histoires, à lire à voix haute.",L:[
+ R2("5a",6,"Wangǎ ta ba","a",
+  [["ta","tà","tǎ"],["ka","kà","kǎ"],["ba","bà","bǎ"],["fa","fà","fǎ"],["sa","sà","sǎ"],["la","là","lǎ"],["na","nà","nǎ"]],
+  "ta sa na kà fǎ tǎ bâ ba la ya bà sǎ kǎ kâ mba nka nga ngà bǎ wǎ sâ bag fag wag làg bǎg kǎg fâg yag tag tàg tàd ntad tad fâ nsa lâ nkâ".split(" "),
+  [["kǎ","la","kǎla"],["nkǎ","nja","nkǎnja"],["Wà","tad","Wàtad"],["nkǎ","nka","nkǎnka"]],
+  ["a, a na, a ba, a ta, a ka, a tǎ, a kǎ wa","wǎ ba, wǎ nka, wǎ mba, wǎ la","a na sa, a na fà, a na fa, a na mba","nkǎnkǎ wa ; mbǎmbǎ bà","a ta ba, a ta la, a ta nka","a tanǎ Wangà ; a tanǎ Bànsa","Watǎd tanǎ Wangǎ kǎla.","tǎ ; tà nka ; tà mba","kǎ ; kǎ ka ; kǎ ba ; kǎ kâ ba"],
+  {t:"Watǎd tanǎ Wangǎ kǎlǎ Fa",p:["Watǎd kǎ kà, nkâ ba, nkâ nsa. A ba ba fafa ; a ba bà fafa. A tanǎ Wangǎ kǎlǎ Fa.","Watǎd yag nka, njag nsa, mba ba, mba bà. A kǎ kà fa ; a kǎ kǎ Fa ; a kǎkǎ Fa ; a tanǎ Wangà.","Wangǎ ta tânǎ Watad ; a ta bâ nkǎnka ; nkǎnja bǎ kǎlǎ Fa ; nsa bǎ kǎlǎ Fa ; nsa bǎ kǎla fa ; nkǎnja bǎ kǎla fa.","Bànsa na nsa wǎ ngag fa, nga ! Wǎ ba. Bànsa na nsa wǎ ngag Fa, nga ! Wǎ bà. Bànsa na nsa wǎ ngag fa Nga."]}),
+ R2("5b",7,"Wangǎ yǐ bi","i",
+  [["bi","bì","bǐ"],["fi","fì","fǐ"],["ki","kì","kǐ"],["mi","mì","mǐ"],["yi","yì","yǐ"],["zi","zì","zǐ"],["zin","zìn","zǐn"]],
+  "bî bi nkìm zi zǐ nzǐn kî mi mbìd mfad fǐ mfǐ fî fi mìb mǐ mbǐ Nsî mbi nkin bǐ nkǎ fîd fin nzìn ntad mbǎ nkib yag mbì si kà sàg tàg ntàd kì bìb nkin mfi ndà ki bà yǐ mbâ".split(" "),
+  [["nki","bà","nkibà"],["bag","ni","bagni"],["Wǎ","nzi","Wǎnzi"]],
+  ["lî ; nî ; fǐm nî ; mǐb lî ; fì sin nî","ka zin nî ; ka i lî ; sǎ lî ; sa li tǎ","fǎ li tǎ ; zǐn ni tǎ ; mbǎ li tǎ.","bǎm ni tǎ ; bǎm ni tad.","fǐm nî tad ; nka li ntad ; fǎd lî tad ; mbǎ lî ntad.","nkîb mi bǎ ; a yag nkâ min nî","a yag mîn nka ; a yag nkâ mi lî","a yag mî nka ntad ; nkîb min bǎ ; nkîb min ni bǎ."],
+  {t:"Wangǎ zi ta mbi",p:["Wangǎ zi ta mbi ; Wangǎ zi ta bi. Wangǎ zi nta mbi ; Wangǎ zi nta bi. Wangǎ zi nta mbì ; Wangǎ zi ntâ mbì.","A zi ntata mbi ; a zi ntâtà mbi ; a na nzi nzì. Wangǎ mi nzi ta bi ; Wangǎ mi nzi nta mbi.","Bǎm ngànkin ni tǎ ; Limi fi nkîn Bàmi ; a yag nkâ mi ntad ; Tami bagnì ; kǐdnsa i ya ; kǐdnsâ ngàbagnǐ ya. Nsâ Nzǐmi ya ; a tǎ ; mbǐ Tami bǐ ; bǐb Tami ya.","Yami bam fǐm nî. Bànsa yag mî nka ntad. Lali fin nkìm Wǎnzi ; lali kǎm mfì.","Nkibǎ zǐn nkîb mi ; zǐzǐ sǎ fàd ; nkîb mi bǎ. Nkîb zǐzǐ bǎ."]}),
+ R2("5c",8,"Wangǎ kom tom bô nkàg","o",
+  [["ko","kò","kǒ"],["bo","bò","bǒ"],["fo","fò","fǒ"],["so","sò","sǒ"],["lo","lò","lǒ"]],
+  "ko Mbom lǒ bô kò bo kom kǒ kô sò fo njo bǒ fô bò so ntom sǒ fò nsom ndon njô ngòn fod ndod kod bito bod kog vòg fog kòg lòg sòg tog yòg vog sog to".split(" "),
+  [["bî","sòb","bîsòb"],["Kôg","fag","kôgfag"],["kòg","lòg","kòglòg"]],
+  ["Ngòn, ngǒnngòn ; nsi, nsînsi ; zǐzǐ, bibi","ntàntà ; mbǎmba ; mfǎmfa ; ntǎnta ; lòglòg","nsǎnsa ; ntâdntad, ntǎdntad ; fîfi ; wǎwa ; fàfà ; fafa ; sǎsǎ.","A to, a lò nto ; a so, a lò nsô ntâdntad","a bod, ngǒn ni bod ; ngǒngǒn ni bod fafa","zǐzǐ bî nsînsi nsili.","Wǎnzi lò mbôm ntom nî ntǎdntad.","A bòm ntâdntad ; a fǎ bîsòb bô kôgfâg ngǒn nî","A lon nka ; bo lò ndô nka ; bo lò ndon ka","A lò nka ; bo lò ndô nkà"],
+  {t:"Ngǒnngòn tad",p:["Ngǒnngòn tad tǎ. Bǎm ngǒnngòn tad tǎ Nga. Kôgfag ngǒnngòn tad li fǎ wǎ bîsòb. Mbǎmbǎ bôn ngǒnngon tad fǒn nto, nka, mba bô nkàg.","Bôn ngǒnngǒn nî : Wǎnzi, Limi, Mîmbôtad, Nsòb Tami bô ngòn ǐ Mîtambi. Njô Limi lî : fod, bîsòb, sòg nka ; njô Limi tǎ ; Limi tǎnjo. Limi ngàta mbi bô mbǎ tobìtò. A na nzi nzì, ntô mi bǐ ; ntô mi bi.","Nsob Tami mì mbôm ntom ntad fafa. A bǒm nkâ mfǎmfa, a bod. Zǐzǐ zi bô Mîmbôtad ; Kòglǒg ba ngǒn nî fîfi fafa. A ba ngǒnngòn tad fafa."]}),
+ R2("5d",9,"Wangǎ jun fǔ yâtu","u",
+  [["nu","nù","nǔ"],["du","dù","dǔ"],["ju","jù","jǔ"],["yu","yù","yǔ"],["ku","kù","kǔ"],["mu","mù","mǔ"],["fu","fù","fǔ"]],
+  "du nù dùm nǔ ndû tu nu kù kùb kǔb yû ju yu mù yù tǔn dû bu ndu ntùn nkù mfǔ jû ntu bum nkùb bùb jǔb mû mbu jùbə bùlə kuni mfuni mbûmbu mfu fu kub mbum kum Mum ngum su ngù ngùb nda fub mûb nkǎmnkù bǔdnsom nkɔ̀tu yâtu".split(" "),
+  [["tùb","tùb","tùbtùb"],["Mi","ngu","Mingu"]],
+  ["bo yog na nù ; o yog njun ba ; jǔb kǔb lî","ntukù, ntubu, bon ni ntu tad tǎtu","tùbtùb yǔb din Mingu ; mbǎmbǎ fu","ǒ mfu, o tôn tûtu ; ngà fǔ dîn ; ngǎ fǔ dîn","Wangà bô Watǎd dîn mbûmbu ; ntsə̌ntsə̌ fu","bo dîn nkǔnkù ; Watǎd ba ngù","yû tûwud na fǔ yâtu a nû fa Mag","tûwul i nu fǔ yâtu ; tûwul ǔ na fu","ǒ na, o jûb ; ǒ mfu, o tôn ; kâ fu ; nâ fu","nǔ bà tûtu ; bo lî tûtu ; mi mfu ndô yi"],
+  {t:"Nǔ fu",p:["Kù u tǎnsi nǔm fu ; nduku bum fǔ Ntum bô Nga ; tûwul ǔ na fu nu ; ngǎ fǔ yatu lî ; nga, fǔ yâtu din jû ngòn Nùndu.","Nungǎ nu ngǔ nǔm fǔ yâtu. Jun mbâ fu, kâ fu bô kâb kâfu. Kǔ mbà fu nu. Jǔb kǔb li, mfu ntôn fa.","Kǔ mbǎmbǎ fu nu tǔn tùbtùb ; ntùn mi lî : Nundu dîn mbûmbu ; nga a lî ; nǔ tûm yi. Fǔ tu mǐ. Mbûntu yag fu fafa. Fǔ ngâtu din nùm kâtu.","Nsòb Tami lad fu ; zǐzǐ bǐ nsi nǔm fu ; zǐzǐ bînsi nǔm fu. Mîbǒ nu fǔ yâtu, ndad fǔ zǐzǐ. Yâtu mǐ nǔm Mîbò bô Nùngà."]}),
+ R2("5e",10,"Bôn Wângǎ yən bunə","ə",
+  [["kə","kə̀","kə̌"],["bə","bə̀","bə̌"],["mə","mə̀","mə̌"],["fə","fə̀","fə̌"],["sə","sə̀","sə̌"],["tə","tə̀","tə̌"],["zə","zə̀","zə̌"]],
+  "wə fə̌ bə̌ mə̀ nkə̀b zə zə̌ tə̌ bə̀ fə sə̌ mfə̌ bə̀n nzə̀ fən bə̌n mfə̀n fə̀d ntəm ndə mfə̌n ndə̀ mbə̀d mbə ndəb mfə məko sə̀ kə".split(" "),
+  [["fə̀d","ləm","fə̀dləm"],["fə̀m","nì","fə̀mnì"],["mbəm","ə","mbəmə"],["mìb","ləm","mìbləm"]],
+  ["a si fu ; sîlə ? Sənnî ; nga a si səndîn.","a kǎg nzə̀ ; zîlə ? a kàg yənni bô yəndîn.","a si fu ; sîlə ? sə̀mbilə ; sə̂ məkom.","a kǎg nzə̀ ; zîlə ? zə̀mbilə ; zə̀ Mfətòm.","a na mbə̀d ; zîlə ? zə̀mbilə ; zə̀ mfə̀n.","a so mfə̀ ; mîlə ? məndîn ; mfə̌ mìmbilə.","mə kəb lə̀ ; mə nǔm nkəb lə̀ ; ǒ nzi, o yag","o zi njagə ; o nǔm nzi ; o fə̌ zi ; o fə̀ nzi","o fə nzi. Bu u bǎ ; zə̂ bu bǎ ; yû bu bǎ."],
+  {t:"Wangǎ yən bəbunə",p:["Mfə̌n kə ntum ngànzə̀ a tə̂ bəbunə.","Wangǎ yən bəbunə, ntə bu tu i, kù i kûm nùm zə, bəbun tâmnsi. Wângà mbə : « Kə̂ ? Bun kə nùm i ; nù, bəbun kə̀ bə nù ; fə̀dləm bô mìbləm kə nùm i ; ləm tu i tǎ, à kə̀ bə yən, kə̀ nu ; mbə̌d kə zə̂ nù ; nkǔb nkù mi zi ; nkù mi kə nùm i kə̀ nə mbə fə̀ ; Bə̌n fog nkə mfu mbəmə ; bû bəbun futə ngûd bi. » Tu i di ! O yən kə̂ ? Wul i fa bə̀nə, a məm bu i.","Mfə̌n tudtə Wangà. Wangǎ bam, Wangǎ nsi fə̀dtə̌ sə i nǔmmbə̂ bəbun sə̌ bu i. Bo mbə Wangǎ kə̌dnù : a kǐ fə̌njo ; a təbu i nùm fə̌njo.","Fə̀d bəbun bə̂ ntâ nǔm ngàkà."]})
+]});
 const ALL=U.flatMap(u=>u.L.map(l=>Object.assign(l,{u})));
 
 let S={done:{},xp:0,streak:0,last:""};
@@ -425,7 +483,7 @@ const ICO={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 function renderPath(){
  let k=0;
- $("path").innerHTML=U.map((u,ui)=>`<section class="unit" style="--c:${u.c}"><header><small>Unité ${ui+1}</small><h2>${u.t}</h2><p>${u.d}</p>${ui>0&&!S.done[u.L[0].id]&&!S.done[ALL[ALL.indexOf(u.L[0])-1].id]?`<button class="jump" data-u="${ui}">Passer à cette unité par un test</button>`:""}</header><div class="nodes">${u.L.map(l=>{const i=ALL.indexOf(l),done=S.done[l.id],open=i===0||S.done[ALL[i-1].id],st=done?"done":open?"next":"lock";return `<button class="node ${st}" data-id="${l.id}" style="--o:${OFF[k++%8]}" ${open?"":"aria-disabled=\"true\""}><span class="b">${done?ICO.ok:open?ICO.star:ICO.lock}</span><span class="lbl"><small>Jûzi' ${u.L.indexOf(l)+1}</small>${l.t}</span></button>`}).join("")}</div></section>`).join("");
+ $("path").innerHTML=U.map((u,ui)=>`<section class="unit" style="--c:${u.c}"><header><small>Unité ${ui+1}</small><h2>${u.t}</h2><p>${u.d}</p>${ui>0&&!S.done[u.L[0].id]&&!S.done[ALL[ALL.indexOf(u.L[0])-1].id]?`<button class="jump" data-u="${ui}">Passer à cette unité par un test</button>`:""}</header><div class="nodes">${u.L.map(l=>{const i=ALL.indexOf(l),done=S.done[l.id],open=i===0||S.done[ALL[i-1].id],st=done?"done":open?"next":"lock";return `<button class="node ${st}" data-id="${l.id}" style="--o:${OFF[k++%8]}" ${open?"":"aria-disabled=\"true\""}><span class="b">${done?ICO.ok:open?ICO.star:ICO.lock}</span><span class="lbl"><small>Jûzi' ${l.n||u.L.indexOf(l)+1}</small>${l.t}</span></button>`}).join("")}</div></section>`).join("");
  stats();
 }
 $("path").addEventListener("click",e=>{const j=e.target.closest(".jump");if(j)return startTest(+j.dataset.u);const b=e.target.closest(".node");if(!b||b.classList.contains("lock"))return;start(b.dataset.id)});
@@ -605,7 +663,7 @@ function finish(){
  if(S.last!==day()){S.streak=S.last===day(1)?S.streak+1:1;S.last=day()}
  save();stats();$("pbar").style.width="100%";
  const nxt=isT?U[L.test].L[0]:ALL[ALL.indexOf(L)+1];
- stage.innerHTML=`<div class="end"><svg class="mark" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#22306e"/><path d="M14 60 37 37 60 60 83 37 106 60M14 88 37 65 60 88 83 65 106 88" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none"/><path d="M36 62l16 16 32-34" stroke="#ffd75e" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>${isT?"Test réussi !":`Bravo ! Jûzi' ${L.u.L.indexOf(L)+1}, c’est fait.`}</h2><p>${esc(L.t)}${first&&nxt?` · à suivre : jûzi' ${nxt.u.L.indexOf(nxt)+1}, <b>${esc(nxt.t)}</b>`:""}</p><div class="cards"><div><b>+${xp}</b>XP</div><div><b>${S.streak}</b>jour${S.streak>1?"s":""} de série</div><div><b>${errs}</b>erreur${errs>1?"s":""}</div></div></div>`;
+ stage.innerHTML=`<div class="end"><svg class="mark" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#22306e"/><path d="M14 60 37 37 60 60 83 37 106 60M14 88 37 65 60 88 83 65 106 88" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none"/><path d="M36 62l16 16 32-34" stroke="#ffd75e" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>${isT?"Test réussi !":`Bravo ! Jûzi' ${L.n||L.u.L.indexOf(L)+1}, c’est fait.`}</h2><p>${esc(L.t)}${first&&nxt?` · à suivre : jûzi' ${nxt.n||nxt.u.L.indexOf(nxt)+1}, <b>${esc(nxt.t)}</b>`:""}</p><div class="cards"><div><b>+${xp}</b>XP</div><div><b>${S.streak}</b>jour${S.streak>1?"s":""} de série</div><div><b>${errs}</b>erreur${errs>1?"s":""}</div></div></div>`;
  foot.className="foot";fb.innerHTML="";setFoot("end","Continuer");
 }
 function fail(){
