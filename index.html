@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mə̀dʉ̂mbɑ̀ pas à pas</title>
-<meta name="claude:search" content="Application d’apprentissage du mə̀dʉ̂mbɑ̀, langue bamiléké du Cameroun, dans l’esprit de Duolingo. On suit un parcours de leçons courtes sur l’alphabet, les tons, les règles d’orthographe et des premières lectures, avec questions à choix, exercices d’écoute des lettres, associations et mots à reconstruire. Interface ludique aux couleurs indigo du tissu ndop, avec XP, série de jours et cœurs.">
+<meta name="claude:search" content="Application d’apprentissage du mə̀dʉ̂mbɑ̀, langue bamiléké du Cameroun, dans l’esprit de Duolingo. On suit un parcours de jûzi' (leçons) courts sur l’alphabet, les tons, les règles d’orthographe et des premières lectures, avec questions à choix, exercices d’écoute des lettres, associations et mots à reconstruire. Interface ludique aux couleurs indigo du tissu ndop, avec XP, série de jours et cœurs.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <header class="top">
   <div class="in">
-    <div><h1>Mə̀dʉ̂mbɑ̀ pas à pas</h1><p>Lire et écrire la langue, une leçon à la fois</p></div>
+    <div><h1>Mə̀dʉ̂mbɑ̀ pas à pas</h1><p>Lire et écrire la langue, jûzi' après jûzi'</p></div>
     <div class="stats">
       <span class="stat" title="Série de jours"><svg viewBox="0 0 24 24" fill="#ffb347"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 0-9z"/></svg><span id="st-streak">0</span></span>
       <span class="stat" title="Points d’expérience"><svg viewBox="0 0 24 24" fill="#ffd75e"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span id="st-xp">0</span> XP</span>
@@ -65,6 +65,7 @@ main{max-width:760px;margin:auto;padding:8px 16px 60px}
 .node.lock .b{background:var(--line);color:var(--mute);box-shadow:0 7px 0 rgba(0,0,0,.12)}
 .node.next .b{outline:5px solid color-mix(in srgb,var(--c) 30%,transparent);outline-offset:4px;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{outline-offset:8px}}
+.node .lbl small{display:block;font-size:12px;color:var(--mute);font-weight:700}
 .node .lbl{font-weight:700;font-size:14px;max-width:150px;text-align:center;line-height:1.25}
 .node.lock .lbl{color:var(--mute)}
 .node svg{width:30px;height:30px}
@@ -72,6 +73,7 @@ main{max-width:760px;margin:auto;padding:8px 16px 60px}
 .note{margin-top:28px;font-size:13px;color:var(--mute);text-align:center}
 </style>
 <main id="v-path"><div id="path"></div>
+<p class="note"><b>Jûzi’</b> : de <i>jû</i> (chose) et <i>zi</i> (étudier), « chose à étudier ». Avec un numéro, l’apostrophe marque le rang : jûzi’ 1, la première leçon.</p>
 <p class="note">Contenu tiré de la section « Kǎnkì – Orthographe » (p. 5 à 10) et des lectures jûzi' 1 à 5 (p. 10 à 19) du manuel. Audio : les 33 lettres de l’alphabet et les 5 tons (enregistrements d’un locuteur). Mots et phrases : pas encore d’audio.</p>
 <p class="note"><a class="studio" href="studio.html">Studio d’enregistrement : aider à créer la voix du mə̀dʉ̂mbɑ̀ →</a></p></main>
 
@@ -159,7 +161,7 @@ main{max-width:760px;margin:auto;padding:8px 16px 60px}
 .end .mark{width:130px;height:130px;margin:auto}
 </style>
 <div id="lesson" hidden>
-  <div class="lbar"><button class="x" id="quit" aria-label="Quitter la leçon">×</button><div class="prog"><i id="pbar"></i></div><span class="hearts"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><span id="hn">5</span></span></div>
+  <div class="lbar"><button class="x" id="quit" aria-label="Quitter">×</button><div class="prog"><i id="pbar"></i></div><span class="hearts"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><span id="hn">5</span></span></div>
   <div class="stage md" id="stage"></div>
   <div class="foot" id="foot"><div class="in"><div class="fb" id="fb"></div><button class="go" id="go">Vérifier</button></div></div>
 </div>
@@ -337,7 +339,7 @@ function R(id,n,t,story,tr,v,tri,ph,pht){
  const multi=shuf(ph.filter(x=>x[0].split(" ").length>=3)).slice(0,2);
  const sel=shuf(ph.filter(x=>!multi.includes(x))).slice(0,3);
  const s=[
-  {t:"learn",tag:`Jûzi' ${n}`,big:story,h:tr,p:[`Dans cette leçon, on lit la voyelle <b>${v}</b> avec trois tons : sans accent, ton bas (à) et ton montant (ǎ). Le livre de lecture n’écrit pas l’accent aigu : un mot sans accent peut donc porter le ton haut ou le ton moyen. Chaque ligne garde les mêmes lettres : seul le ton change le sens.`]},
+  {t:"learn",tag:`Jûzi' ${n}`,big:story,h:tr,p:[`Ici, on lit la voyelle <b>${v}</b> avec trois tons : sans accent, ton bas (à) et ton montant (ǎ). Le livre de lecture n’écrit pas l’accent aigu : un mot sans accent peut donc porter le ton haut ou le ton moyen. Chaque ligne garde les mêmes lettres : seul le ton change le sens.`]},
   {t:"learn",tag:"Lire",h:"Même syllabe, trois tons",tri:tri.slice(0,h)},
   tq(tri[0][1]),mq(tri[2][2]),wq(tri[1][0]),tq(tri[h-1][2]),
   {t:"learn",tag:"Lire",h:"Suite du tableau",tri:tri.slice(h)},
@@ -423,7 +425,7 @@ const ICO={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 function renderPath(){
  let k=0;
- $("path").innerHTML=U.map((u,ui)=>`<section class="unit" style="--c:${u.c}"><header><small>Unité ${ui+1}</small><h2>${u.t}</h2><p>${u.d}</p>${ui>0&&!S.done[u.L[0].id]&&!S.done[ALL[ALL.indexOf(u.L[0])-1].id]?`<button class="jump" data-u="${ui}">Passer à cette unité par un test</button>`:""}</header><div class="nodes">${u.L.map(l=>{const i=ALL.indexOf(l),done=S.done[l.id],open=i===0||S.done[ALL[i-1].id],st=done?"done":open?"next":"lock";return `<button class="node ${st}" data-id="${l.id}" style="--o:${OFF[k++%8]}" ${open?"":"aria-disabled=\"true\""}><span class="b">${done?ICO.ok:open?ICO.star:ICO.lock}</span><span class="lbl">${l.t}</span></button>`}).join("")}</div></section>`).join("");
+ $("path").innerHTML=U.map((u,ui)=>`<section class="unit" style="--c:${u.c}"><header><small>Unité ${ui+1}</small><h2>${u.t}</h2><p>${u.d}</p>${ui>0&&!S.done[u.L[0].id]&&!S.done[ALL[ALL.indexOf(u.L[0])-1].id]?`<button class="jump" data-u="${ui}">Passer à cette unité par un test</button>`:""}</header><div class="nodes">${u.L.map(l=>{const i=ALL.indexOf(l),done=S.done[l.id],open=i===0||S.done[ALL[i-1].id],st=done?"done":open?"next":"lock";return `<button class="node ${st}" data-id="${l.id}" style="--o:${OFF[k++%8]}" ${open?"":"aria-disabled=\"true\""}><span class="b">${done?ICO.ok:open?ICO.star:ICO.lock}</span><span class="lbl"><small>Jûzi' ${u.L.indexOf(l)+1}</small>${l.t}</span></button>`}).join("")}</div></section>`).join("");
  stats();
 }
 $("path").addEventListener("click",e=>{const j=e.target.closest(".jump");if(j)return startTest(+j.dataset.u);const b=e.target.closest(".node");if(!b||b.classList.contains("lock"))return;start(b.dataset.id)});
@@ -436,10 +438,10 @@ function showL(i){const g=ABC[i],d=SP[g];[...$("abc").children].forEach((b,j)=>b
 $("abc").addEventListener("click",e=>{const b=e.target.closest("button");if(b){showL(+b.dataset.i);play(ABC[+b.dataset.i])}});showL(1);$("tones").addEventListener("click",e=>{const b=e.target.closest("[data-src]");if(b)playSrc(b.dataset.src)});$("abc-d").addEventListener("click",e=>{const b=e.target.closest("[data-snd]");if(b)play(b.dataset.snd)});
 $("tones").innerHTML=[["h","Ton haut","lɑ̂ tʉ · accent aigu","bá"],["m","Ton moyen","lɑ̂ tèd · sans signe","fu"],["b","Ton bas","lɑ̂ nsi · accent grave","bà"],["d","Ton descendant","lɑ̂ swə' · circonflexe","tû"],["u","Ton montant","lɑ̂ ko' · le v","bǎ"]].map(t=>`<div class="tone">${T(t[0])}<div><b>${t[1]}</b><small>${esc(t[2])}</small></div><span class="w">${t[3]} ${TB(t[0])}</span></div>`).join("");
 
-/* moteur de leçon */
+/* moteur des jûzi' */
 let L,Q,i,hearts,errs,mode,sel,ctx;
 const stage=$("stage"),foot=$("foot"),fb=$("fb"),go=$("go");
-function startTest(ui){const n=12,qs=shuf(U.slice(0,ui).flatMap(u=>u.L.flatMap(l=>l.s.filter(s=>s.t!=="learn"&&s.t!=="speak")))).slice(0,n);begin({id:"test"+ui,t:"Test : "+U[ui].t,test:ui,s:[{t:"learn",tag:"Test",h:`Passer à l’unité ${ui+1}`,p:[`${n} questions sur les unités 1 à ${ui}. Vous avez 3 cœurs : à la 3e erreur, le test s’arrête.`,`Réussi, il valide toutes les leçons précédentes et ouvre directement « ${esc(U[ui].t)} ».`]},...qs]},3)}
+function startTest(ui){const n=12,qs=shuf(U.slice(0,ui).flatMap(u=>u.L.flatMap(l=>l.s.filter(s=>s.t!=="learn"&&s.t!=="speak")))).slice(0,n);begin({id:"test"+ui,t:"Test : "+U[ui].t,test:ui,s:[{t:"learn",tag:"Test",h:`Passer à l’unité ${ui+1}`,p:[`${n} questions sur les unités 1 à ${ui}. Vous avez 3 cœurs : à la 3e erreur, le test s’arrête.`,`Réussi, il valide tous les jûzi' des unités précédentes et ouvre directement « ${esc(U[ui].t)} ».`]},...qs]},3)}
 function start(id){begin(ALL.find(x=>x.id===id),5)}
 function begin(l,h){L=l;Q=L.s.slice();i=0;hearts=h;errs=0;$("lesson").hidden=false;document.body.style.overflow="hidden";step()}
 function close(){$("lesson").hidden=true;document.body.style.overflow="";renderPath()}
@@ -603,12 +605,12 @@ function finish(){
  if(S.last!==day()){S.streak=S.last===day(1)?S.streak+1:1;S.last=day()}
  save();stats();$("pbar").style.width="100%";
  const nxt=isT?U[L.test].L[0]:ALL[ALL.indexOf(L)+1];
- stage.innerHTML=`<div class="end"><svg class="mark" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#22306e"/><path d="M14 60 37 37 60 60 83 37 106 60M14 88 37 65 60 88 83 65 106 88" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none"/><path d="M36 62l16 16 32-34" stroke="#ffd75e" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>${isT?"Test réussi !":"Leçon terminée !"}</h2><p>${esc(L.t)}${first&&nxt?" · prochaine leçon débloquée : <b>"+esc(nxt.t)+"</b>":""}</p><div class="cards"><div><b>+${xp}</b>XP</div><div><b>${S.streak}</b>jour${S.streak>1?"s":""} de série</div><div><b>${errs}</b>erreur${errs>1?"s":""}</div></div></div>`;
+ stage.innerHTML=`<div class="end"><svg class="mark" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#22306e"/><path d="M14 60 37 37 60 60 83 37 106 60M14 88 37 65 60 88 83 65 106 88" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none"/><path d="M36 62l16 16 32-34" stroke="#ffd75e" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>${isT?"Test réussi !":`Bravo ! Jûzi' ${L.u.L.indexOf(L)+1}, c’est fait.`}</h2><p>${esc(L.t)}${first&&nxt?` · à suivre : jûzi' ${nxt.u.L.indexOf(nxt)+1}, <b>${esc(nxt.t)}</b>`:""}</p><div class="cards"><div><b>+${xp}</b>XP</div><div><b>${S.streak}</b>jour${S.streak>1?"s":""} de série</div><div><b>${errs}</b>erreur${errs>1?"s":""}</div></div></div>`;
  foot.className="foot";fb.innerHTML="";setFoot("end","Continuer");
 }
 function fail(){
  sfx("lose");
- stage.innerHTML=`<div class="end"><h2>${L.test!=null?"Test non réussi":"Plus de cœurs"}</h2><p>${L.test!=null?"Revoyez les leçons précédentes ou retentez le test.":"Pas grave : chaque erreur aide à mémoriser. On recommence ?"}</p></div>`;
+ stage.innerHTML=`<div class="end"><h2>${L.test!=null?"Test non réussi":"Plus de cœurs"}</h2><p>${L.test!=null?"Revoyez les jûzi' des unités précédentes ou retentez le test.":"Pas grave : chaque erreur aide à mémoriser. On recommence ?"}</p></div>`;
  foot.className="foot";fb.innerHTML="";setFoot("retry","Recommencer");
 }
 renderPath();
