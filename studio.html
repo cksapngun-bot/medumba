@@ -149,7 +149,7 @@ const BASE=[["bɑ", "la folie"], ["mə", "je"], ["tə", "poser"], ["bɛlə", "é
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const OUT_SR=22050,MAXS=60;
-let items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})),cur=0,meta={};
+let items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})).filter(x=>/[a-zɑəɛɔʉŋ]/i.test(x.t)),cur=0,meta={};
 /* stockage IndexedDB */
 let db=null;
 function idb(){return new Promise(res=>{try{const r=indexedDB.open("medumba-studio",1);r.onupgradeneeded=()=>{r.result.createObjectStore("wav");r.result.createObjectStore("kv")};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
@@ -236,7 +236,7 @@ $("list").addEventListener("click",e=>{const b=e.target.closest(".it");if(b)go(+
 document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||document.getElementById("gate"))return;if(e.code==="Space"){e.preventDefault();recOn?stop():start()}if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1);if(e.key==="p"||e.key==="P")play()});
 $("addb").onclick=async()=>{const L=$("add").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!L.length)return;const cust=(await get("kv","custom"))||[];
  for(const l of L){const [t,g]=l.split("|").map(s=>s.trim());cust.push([t,g||""])}await put("kv","custom",cust);$("add").value="";load(cust);go(items.length-L.length)};
-function load(cust){items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})).concat((cust||[]).map((x,k)=>({id:"c"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})))}
+function load(cust){items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})).filter(x=>/[a-zɑəɛɔʉŋ]/i.test(x.t)).concat((cust||[]).map((x,k)=>({id:"c"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})))}
 const LOT=40;
 function lots(){const done=items.filter(x=>meta[x.id]),n=Math.ceil(done.length/LOT),el=$("lot"),prev=el.value;
  el.innerHTML=`<option value="all">Tout (${done.length})</option>`+[...Array(n)].map((_,k)=>`<option value="${k}">Paquet ${k+1} : n° ${k*LOT+1} à ${Math.min(done.length,(k+1)*LOT)}</option>`).join("");
