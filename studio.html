@@ -98,7 +98,7 @@ textarea{width:100%;min-height:120px;border:2px solid var(--line);border-radius:
    <li>Toujours la même voix, la même pièce calme et la même distance au micro (environ 20 cm).</li>
    <li>Lisez naturellement, à vitesse normale, en respectant bien les tons écrits.</li>
    <li>Touchez Enregistrer, attendez une demi-seconde, lisez, puis attendez encore une demi-seconde avant de toucher Arrêter. L’appli raccourcit les silences toute seule.</li>
-   <li>Si le niveau est signalé trop faible ou saturé, réenregistrez.</li>
+   <li>Le micro est capté brut, sans le réglage automatique de volume du téléphone, pour garder une voix naturelle. L’appli remonte ensuite le volume de chaque enregistrement toute seule. Réenregistrez seulement si une prise est signalée trop faible ou saturée.</li>
    <li>Faites des pauses : 20 à 30 minutes d’affilée au maximum, la voix change avec la fatigue.</li>
   </ul>
  </section>
@@ -146,7 +146,7 @@ async function openMic(){
  srcN=AC.createMediaStreamSource(stream);node=AC.createScriptProcessor(2048,1,1);
  node.onaudioprocess=e=>{const d=new Float32Array(e.inputBuffer.getChannelData(0));
   if(recOn)buf.push(d);else{ring.push(d);ringLen+=d.length;while(ring.length&&ringLen-ring[0].length>AC.sampleRate*PRE){ringLen-=ring[0].length;ring.shift()}}
-  let p=0;for(let k=0;k<d.length;k+=8)p=Math.max(p,Math.abs(d[k]));$("lvl").style.width=Math.min(100,p*110)+"%";$("lvl").style.background=p>.98?"var(--no)":p<.05?"var(--warn)":"var(--ok)"};
+  let p=0;for(let k=0;k<d.length;k+=8)p=Math.max(p,Math.abs(d[k]));$("lvl").style.width=Math.max(0,Math.min(100,(20*Math.log10(p+1e-6)+50)*2))+"%";$("lvl").style.background=p>.98?"var(--no)":p<.02?"var(--warn)":"var(--ok)"};
  srcN.connect(node);node.connect(AC.destination);
  $("micst").textContent="Micro ouvert : la jauge bouge quand vous parlez.";
  return true;
@@ -165,7 +165,7 @@ async function stop(){
  if(n<AC.sampleRate*.5){say("Trop court : réessayez.","no");busy=false;return}
  say("Traitement…");
  const pcm=await resample(trim(all,AC.sampleRate),AC.sampleRate);
- const x=items[cur],q=quality(pcm);await put("wav",x.id,wav(pcm));meta[x.id]={dur:pcm.length/OUT_SR,warn:q,v:2};await put("kv","meta",meta);
+ const x=items[cur],q=quality(pcm);norm(pcm);await put("wav",x.id,wav(pcm));meta[x.id]={dur:pcm.length/OUT_SR,warn:q,v:3};await put("kv","meta",meta);
  busy=false;show();
 }
 function quality(p){
@@ -177,8 +177,9 @@ function quality(p){
  if(peak>=.02&&peak<.05)W.push("très faible, rapprochez-vous");
  return W.join(", ");
 }
+function norm(p){let pk=0;for(const v of p)pk=Math.max(pk,Math.abs(v));if(pk<1e-4)return p;const g=Math.min(.89/pk,30);if(g>1.05)for(let k=0;k<p.length;k++)p[k]*=g;return p}
 function pcmOf(blob){return blob.arrayBuffer().then(b=>{const v=new DataView(b),n=(b.byteLength-44)>>1,p=new Float32Array(n);for(let k=0;k<n;k++)p[k]=v.getInt16(44+k*2,true)/32768;return p})}
-async function recheck(){let c=0;for(const id in meta){if(meta[id].v===2)continue;const b=await get("wav",id);if(!b)continue;meta[id].warn=quality(await pcmOf(b));meta[id].v=2;c++}if(c){await put("kv","meta",meta);show()}
+async function recheck(){let c=0;for(const id in meta){if(meta[id].v===3)continue;const b=await get("wav",id);if(!b)continue;const p=await pcmOf(b);if(meta[id].v!==2)meta[id].warn=quality(p);norm(p);await put("wav",id,wav(p));meta[id].v=3;c++}if(c){await put("kv","meta",meta);show()}
  const bad=Object.values(meta).filter(m=>m.warn).length;if(bad)say(`${bad} enregistrements sont à refaire (en orange). Touchez « Aller au prochain à refaire ».`,"w")}
 function trim(a,sr){const w=Math.round(sr*.02);let mx=0;const e=[];for(let k=0;k+w<=a.length;k+=w){let s=0;for(let j=k;j<k+w;j++)s+=a[j]*a[j];const d=10*Math.log10(s/w+1e-12);e.push(d);mx=Math.max(mx,d)}
  let A=e.findIndex(d=>d>mx-35),B=e.length-1-[...e].reverse().findIndex(d=>d>mx-35);if(A<0)return a;
