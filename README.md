@@ -19,3 +19,8 @@ Settings → Pages → Source : « Deploy from a branch », branche `main`, doss
 - `index.html` : toute l’application (leçons, exercices, moteur de reconnaissance vocale).
 - `audio/l00.mp3` … `audio/l32.mp3` : les 33 lettres, dans l’ordre du manuel.
 - `audio/t-h|m|b|d|u.mp3` : ton haut, moyen, bas, descendant, montant.
+
+## Synthèse vocale
+
+Le carnet [`entrainement/medumba_tts_colab.ipynb`](entrainement/medumba_tts_colab.ipynb) affine un modèle MMS-TTS (Meta, licence CC-BY-NC 4.0) avec le corpus exporté depuis le studio (`studio.html`, accès par mot de passe).
+Ouvrir directement dans Google Colab : https://colab.research.google.com/github/cksapngun-bot/medumba/blob/main/entrainement/medumba_tts_colab.ipynb
