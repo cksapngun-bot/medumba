@@ -21,6 +21,26 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
 </head>
 <body>
 <style>
+#gate{position:fixed;inset:0;z-index:20;background:var(--ind);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate form{width:100%;max-width:360px;display:grid;gap:12px}
+#gate h1{font-size:28px}
+#gate input{font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:0;min-height:48px}
+#gate button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:12px;min-height:48px;background:#ffd75e;color:#17204d;cursor:pointer}
+#gate p{margin:0;opacity:.85;font-size:15px}#gerr{color:#ffb3a8;font-weight:700;min-height:1.4em}
+</style>
+<div id="gate"><form id="gform"><h1>Studio d’enregistrement</h1><p>Accès réservé. Entrez le mot de passe.</p>
+<input id="gpw" type="password" autocomplete="current-password" aria-label="Mot de passe" required><button type="submit">Entrer</button><p id="gerr" aria-live="polite"></p><p><a href="./" style="color:#fff">← Retour à l’appli</a></p></form></div>
+<script>
+{
+const H="7782ad0e34946263ab87e779407119bd040d609b33fd5c4a74203be9d54b1096",SALT="medumba-studio-v1:",g=document.getElementById("gate");
+let ok=false;try{ok=localStorage.getItem("studio-ok")===H}catch(e){}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+if(ok)g.remove();else document.getElementById("gform").addEventListener("submit",async e=>{e.preventDefault();const v=document.getElementById("gpw").value;
+ let h="";try{h=await sha(SALT+v)}catch(err){document.getElementById("gerr").textContent="Vérification impossible dans ce navigateur.";return}
+ if(h===H){try{localStorage.setItem("studio-ok",H)}catch(err){}g.remove()}else{document.getElementById("gerr").textContent="Mot de passe incorrect.";document.getElementById("gpw").select()}});
+}
+</script>
+<style>
 .top{background:var(--ind);color:#fff;padding:16px}
 .top .in{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
 .top h1{font-size:clamp(24px,5.5vw,34px)}
@@ -208,7 +228,7 @@ $("next").onclick=()=>go(cur+1);$("prev").onclick=()=>go(cur-1);$("play").onclic
 $("del").onclick=async()=>{const x=items[cur];await del("wav",x.id);delete meta[x.id];await put("kv","meta",meta);show()};
 $("todo").onclick=()=>{for(let k=1;k<=items.length;k++){const j=(cur+k)%items.length,m=meta[items[j].id];if(!m||m.warn)return go(j)}say("Tout est enregistré et en bon état !","ok")};
 $("list").addEventListener("click",e=>{const b=e.target.closest(".it");if(b)go(+b.dataset.k)});
-document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA")return;if(e.code==="Space"){e.preventDefault();recOn?stop():start()}if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1);if(e.key==="p"||e.key==="P")play()});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||document.getElementById("gate"))return;if(e.code==="Space"){e.preventDefault();recOn?stop():start()}if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1);if(e.key==="p"||e.key==="P")play()});
 $("addb").onclick=async()=>{const L=$("add").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!L.length)return;const cust=(await get("kv","custom"))||[];
  for(const l of L){const [t,g]=l.split("|").map(s=>s.trim());cust.push([t,g||""])}await put("kv","custom",cust);$("add").value="";load(cust);go(items.length-L.length)};
 function load(cust){items=BASE.map((x,k)=>({id:"m"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})).concat((cust||[]).map((x,k)=>({id:"c"+String(k+1).padStart(4,"0"),t:x[0],g:x[1]})))}
