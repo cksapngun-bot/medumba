@@ -1,6 +1,6 @@
-# Mədʉ̂mbɑ̀ pas à pas
+# Mə̀dʉ̂mbɑ̀ pas à pas
 
-Application web d’apprentissage du mədʉ̂mbɑ̀ (langue bamiléké du Cameroun), dans l’esprit de Duolingo : alphabet, tons, règles d’orthographe et premières lectures, avec audio enregistré et validation de la prononciation.
+Application web d’apprentissage du mə̀dʉ̂mbɑ̀ (langue bamiléké du Cameroun), dans l’esprit de Duolingo : alphabet, tons, règles d’orthographe et premières lectures, avec audio enregistré et validation de la prononciation.
 
 ## Lancer en local
 
