@@ -55,6 +55,7 @@ main{max-width:760px;margin:auto;padding:8px 16px 60px}
 .unit{margin-top:24px}
 .unit header{background:var(--c);color:#fff;border-radius:18px;padding:16px 18px}
 .unit header small{opacity:.85;font-weight:700}
+.free{margin:16px 0 0;padding:10px 14px;border-radius:12px;background:var(--card);color:var(--mute);font-size:14px}
 .unit h2{font-size:26px;margin:4px 0 6px}
 .unit header p{margin:0;font-size:15px;opacity:.92}
 .nodes{display:flex;flex-direction:column;align-items:center;gap:18px;padding:26px 0 8px}
@@ -456,6 +457,7 @@ U.push({id:"u5",t:"Lectures suivies",c:"#5b2a86",d:"Jûzi' 6 à 10 du syllabaire
   ["a si fu ; sîlə ? Sənnî ; nga a si səndîn.","a kǎg nzə̀ ; zîlə ? a kàg yənni bô yəndîn.","a si fu ; sîlə ? sə̀mbilə ; sə̂ məkom.","a kǎg nzə̀ ; zîlə ? zə̀mbilə ; zə̀ Mfətòm.","a na mbə̀d ; zîlə ? zə̀mbilə ; zə̀ mfə̀n.","a so mfə̀ ; mîlə ? məndîn ; mfə̌ mìmbilə.","mə kəb lə̀ ; mə nǔm nkəb lə̀ ; ǒ nzi, o yag","o zi njagə ; o nǔm nzi ; o fə̌ zi ; o fə̀ nzi","o fə nzi. Bu u bǎ ; zə̂ bu bǎ ; yû bu bǎ."],
   {t:"Wangǎ yən bəbunə",p:["Mfə̌n kə ntum ngànzə̀ a tə̂ bəbunə.","Wangǎ yən bəbunə, ntə bu tu i, kù i kûm nùm zə, bəbun tâmnsi. Wângà mbə : « Kə̂ ? Bun kə nùm i ; nù, bəbun kə̀ bə nù ; fə̀dləm bô mìbləm kə nùm i ; ləm tu i tǎ, à kə̀ bə yən, kə̀ nu ; mbə̌d kə zə̂ nù ; nkǔb nkù mi zi ; nkù mi kə nùm i kə̀ nə mbə fə̀ ; Bə̌n fog nkə mfu mbəmə ; bû bəbun futə ngûd bi. » Tu i di ! O yən kə̂ ? Wul i fa bə̀nə, a məm bu i.","Mfə̌n tudtə Wangà. Wangǎ bam, Wangǎ nsi fə̀dtə̌ sə i nǔmmbə̂ bəbun sə̌ bu i. Bo mbə Wangǎ kə̌dnù : a kǐ fə̌njo ; a təbu i nùm fə̌njo.","Fə̀d bəbun bə̂ ntâ nǔm ngàkà."]})
 ]});
+let FREE=false;try{FREE=!/(^|\.)github\.io$/i.test(location.hostname)}catch(e){}
 const ALL=U.flatMap(u=>u.L.map(l=>Object.assign(l,{u})));
 
 let S={done:{},xp:0,streak:0,last:""};
@@ -483,7 +485,7 @@ const ICO={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 function renderPath(){
  let k=0;
- $("path").innerHTML=U.map((u,ui)=>`<section class="unit" style="--c:${u.c}"><header><small>Unité ${ui+1}</small><h2>${u.t}</h2><p>${u.d}</p>${ui>0&&!S.done[u.L[0].id]&&!S.done[ALL[ALL.indexOf(u.L[0])-1].id]?`<button class="jump" data-u="${ui}">Passer à cette unité par un test</button>`:""}</header><div class="nodes">${u.L.map(l=>{const i=ALL.indexOf(l),done=S.done[l.id],open=i===0||S.done[ALL[i-1].id],st=done?"done":open?"next":"lock";return `<button class="node ${st}" data-id="${l.id}" style="--o:${OFF[k++%8]}" ${open?"":"aria-disabled=\"true\""}><span class="b">${done?ICO.ok:open?ICO.star:ICO.lock}</span><span class="lbl"><small>Jûzi' ${l.n||u.L.indexOf(l)+1}</small>${l.t}</span></button>`}).join("")}</div></section>`).join("");
+ $("path").innerHTML=(FREE?`<p class="free">Mode aperçu : tous les jûzi' sont ouverts. Sur le site public, ils se débloquent dans l’ordre.</p>`:"")+U.map((u,ui)=>`<section class="unit" style="--c:${u.c}"><header><small>Unité ${ui+1}</small><h2>${u.t}</h2><p>${u.d}</p>${!FREE&&ui>0&&!S.done[u.L[0].id]&&!S.done[ALL[ALL.indexOf(u.L[0])-1].id]?`<button class="jump" data-u="${ui}">Passer à cette unité par un test</button>`:""}</header><div class="nodes">${u.L.map(l=>{const i=ALL.indexOf(l),done=S.done[l.id],open=FREE||i===0||S.done[ALL[i-1].id],st=done?"done":open?"next":"lock";return `<button class="node ${st}" data-id="${l.id}" style="--o:${OFF[k++%8]}" ${open?"":"aria-disabled=\"true\""}><span class="b">${done?ICO.ok:open?ICO.star:ICO.lock}</span><span class="lbl"><small>Jûzi' ${l.n||u.L.indexOf(l)+1}</small>${l.t}</span></button>`}).join("")}</div></section>`).join("");
  stats();
 }
 $("path").addEventListener("click",e=>{const j=e.target.closest(".jump");if(j)return startTest(+j.dataset.u);const b=e.target.closest(".node");if(!b||b.classList.contains("lock"))return;start(b.dataset.id)});
